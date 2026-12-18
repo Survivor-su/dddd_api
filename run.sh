@@ -31,8 +31,11 @@ fi
 SP=$(.venv/bin/python -c "import site;print(site.getsitepackages()[0])")
 export LD_LIBRARY_PATH="$SP/nvidia/cublas/lib:$SP/nvidia/cudnn/lib:$SP/nvidia/cuda_runtime/lib:$SP/nvidia/cufft/lib:$SP/nvidia/curand/lib:$SP/nvidia/cuda_nvrtc/lib:$SP/nvidia/nvjitlink/lib:${LD_LIBRARY_PATH:-}"
 
+# ---- 提高文件描述符上限（支撑 300-500+ 高并发连接） ----
+ulimit -n 65535 2>/dev/null || ulimit -n 16384 2>/dev/null || true
+
 # ---- 启动 ----
-ARGS=(--host "$HOST" --port "$PORT" --timeout-graceful-shutdown 120)
+ARGS=(--host "$HOST" --port "$PORT" --backlog 2048 --timeout-keep-alive 15 --timeout-graceful-shutdown 120)
 
 if [ "${1:-}" = "-d" ]; then
     # setsid 让服务脱离当前进程组，避免 pkill 时被连带杀死
