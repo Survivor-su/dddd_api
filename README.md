@@ -23,27 +23,31 @@
 ./run.sh -d
 ```
 
-自定义端口与监听地址：
+自定义端口、监听地址与默认验证码长度（默认 `CAPTCHA_LENGTH=6`）：
 
 ```bash
-PORT=9000 HOST=127.0.0.1 ./run.sh
+PORT=9000 HOST=127.0.0.1 CAPTCHA_LENGTH=6 ./run.sh
 ```
 
 ## 接口
 
 ### POST /ocr
 
-上传图片，返回识别结果。
+上传图片，返回识别结果（字符集限定为 `0-9a-zA-Z`）。可选查询参数 `length` 指定期望字符长度（默认读取 `CAPTCHA_LENGTH=6`，传 `0` 关闭按长度触发的预处理重试）：
 
 ```bash
-curl -X POST http://127.0.0.1:8000/ocr -F "file=@captcha.gif"
+curl -X POST "http://127.0.0.1:8000/ocr?length=6" -F "file=@captcha.gif"
 ```
 
 ```json
-{"result": "f8kh", "model": "GPU"}
+{"result": "f8kh", "model": "GPU", "length": 4, "expected_length": 6, "matched": false}
 ```
 
-`model` 字段标识本次请求实际使用的推理引擎（GPU 或 CPU）。
+- `result`：识别文本（仅包含 ASCII 数字与大小写字母）
+- `model`：本次请求实际使用的推理引擎（`GPU` 或 `CPU`）
+- `length`：实际识别出的字符长度
+- `expected_length`：本次请求期望的字符长度
+- `matched`：实际长度是否符合 `expected_length`（`length=0` 时恒为 `true`）
 
 错误响应：
 
