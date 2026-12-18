@@ -33,17 +33,17 @@ PORT=9000 HOST=127.0.0.1 CAPTCHA_LENGTH=6 ./run.sh
 
 ### POST /ocr
 
-上传图片，返回识别结果（字符集限定为 `0-9a-zA-Z`）。可选查询参数 `length` 指定期望字符长度（默认读取 `CAPTCHA_LENGTH=6`，传 `0` 关闭按长度触发的预处理重试）：
+上传图片，返回识别结果（内部限定 `0-9a-zA-Z` 识别并统一归一化为大写 `0-9A-Z`）。可选查询参数 `length` 指定期望字符长度（默认读取 `CAPTCHA_LENGTH=6`，传 `0` 关闭按长度触发的预处理重试）：
 
 ```bash
 curl -X POST "http://127.0.0.1:8000/ocr?length=6" -F "file=@captcha.gif"
 ```
 
 ```json
-{"result": "f8kh", "model": "GPU", "length": 4, "expected_length": 6, "matched": false}
+{"result": "F8KH", "model": "GPU", "length": 4, "expected_length": 6, "matched": false}
 ```
 
-- `result`：识别文本（仅包含 ASCII 数字与大小写字母）
+- `result`：识别文本（严格为大写字母与数字 `0-9A-Z`）
 - `model`：本次请求实际使用的推理引擎（`GPU` 或 `CPU`）
 - `length`：实际识别出的字符长度
 - `expected_length`：本次请求期望的字符长度

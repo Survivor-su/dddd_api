@@ -20,8 +20,15 @@ ocr_semaphore = asyncio.Semaphore(MAX_OCR_CONCURRENT)
 # 目标验证码字符长度（默认 6 位；传 0 可关闭按长度触发的预处理重试）
 CAPTCHA_LENGTH = int(os.getenv("CAPTCHA_LENGTH", "6"))
 
-# ddddocr 1.6.1 的 set_ranges(int) 为字符集前缀切片，传入字符串才表示限定字符集合
+# ddddocr 1.6.1 的 set_ranges(int) 为字符集前缀切片，且为 argmax 后置过滤；
+# beta 模型对大写字母常输出小写索引，因此内部保留 0-9a-zA-Z 识别，再统一归一化为大写 0-9A-Z
 ALNUM_CHARSET = string.digits + string.ascii_lowercase + string.ascii_uppercase
+UPPER_ALNUM_SET = frozenset(string.digits + string.ascii_uppercase)
+
+
+def _normalize_result(raw: str) -> str:
+    """统一转为大写并仅保留 0-9A-Z 字符"""
+    return "".join(ch for ch in raw.upper() if ch in UPPER_ALNUM_SET)
 
 
 def configure_ocr(ocr: ddddocr.DdddOcr) -> None:
@@ -114,14 +121,14 @@ def _iter_preprocessed_variants(contents: bytes) -> Iterator[bytes]:
 
 
 def classify_with_length(ocr: ddddocr.DdddOcr, contents: bytes, target_length: int) -> str:
-    """优先直接识别；仅当结果长度与期望不符时执行轻量预处理重试"""
-    primary = ocr.classification(contents).strip()
+    """优先直接识别；仅当结果长度与期望不符时执行轻量预处理重试，输出统一归一化为大写 0-9A-Z"""
+    primary = _normalize_result(ocr.classification(contents))
     if target_length <= 0 or len(primary) == target_length:
         return primary
 
     try:
         for variant_bytes in _iter_preprocessed_variants(contents):
-            candidate = ocr.classification(variant_bytes).strip()
+            candidate = _normalize_result(ocr.classification(variant_bytes))
             if len(candidate) == target_length:
                 return candidate
     except Exception:
